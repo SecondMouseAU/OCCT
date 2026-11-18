@@ -25,6 +25,7 @@
 
 #include <Adaptor2d_Curve2d.hxx>
 #include <Blend_FuncInv.hxx>
+#include <BRepAdaptor_Curve.hxx>
 #include <BRepBlend_Line.hxx>
 #include <BRepLib_MakeFace.hxx>
 #include <BRepLProp_SLProps.hxx>
@@ -99,6 +100,50 @@ static inline occ::handle<Geom2d_Curve> getCurveOnSurface(const TopoDS_Edge& the
   double aFirstParam = 0.;
   double aLastParam  = 0.;
   return BRep_Tool::CurveOnSurface(theEdge, theFace, aFirstParam, aLastParam);
+}
+
+// Both ends on one arc means the section collapsed onto it. The fillet pcurves meet the arc
+// at a small angle there, so where they cross it is known across the arc to the tolerances of
+// the two points, but along it only to those tolerances divided by the sine of that angle.
+// Ends further apart along the arc than ten times the 3D tolerance are a section the walking
+// resolves, however small the angle
+static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
+                               const ChFiDS_CommonPoint& theSecond,
+                               const double              theTolerance)
+{
+  if (theFirst.Point().IsEqual(theSecond.Point(), theTolerance))
+  {
+    return true;
+  }
+  if (!theFirst.IsOnArc() || !theSecond.IsOnArc() || !theFirst.Arc().IsSame(theSecond.Arc()))
+  {
+    return false;
+  }
+  const double aTolerance = std::max(theTolerance, theFirst.Tolerance() + theSecond.Tolerance());
+  if (theFirst.Point().IsEqual(theSecond.Point(), aTolerance))
+  {
+    return true;
+  }
+  if (!theFirst.HasVector() || !theSecond.HasVector()
+      || theFirst.Vector().Magnitude() <= gp::Resolution()
+      || theSecond.Vector().Magnitude() <= gp::Resolution())
+  {
+    return false;
+  }
+  gp_Pnt aPoint;
+  gp_Vec anArcTangent;
+  BRepAdaptor_Curve(theFirst.Arc()).D1(theFirst.ParameterOnArc(), aPoint, anArcTangent);
+  if (anArcTangent.Magnitude() <= gp::Resolution())
+  {
+    return false;
+  }
+  anArcTangent.Normalize();
+  const double aSine = std::max(theFirst.Vector().Normalized().Crossed(anArcTangent).Magnitude(),
+                                theSecond.Vector().Normalized().Crossed(anArcTangent).Magnitude());
+  const gp_Vec aGap(theFirst.Point(), theSecond.Point());
+  const double anAlong  = std::abs(aGap.Dot(anArcTangent));
+  const double anAcross = (aGap - anArcTangent * aGap.Dot(anArcTangent)).Magnitude();
+  return anAcross <= aTolerance && anAlong * aSine <= aTolerance && anAlong <= 10. * theTolerance;
 }
 
 //===================================================================
@@ -1867,7 +1912,7 @@ static int sectionEndPointIndex(const ChFiDS_CommonPoint&   theFirst,
                                 const double                theTolerance)
 {
   if (!theFirst.IsVertex() && !theSecond.IsVertex()
-      && theFirst.Point().IsEqual(theSecond.Point(), theTolerance))
+      && isCollapsedSection(theFirst, theSecond, theTolerance))
   {
     TopOpeBRepDS_Point& aPoint = theDS.ChangePoint(theFirstIndex);
     aPoint.Tolerance(std::max(aPoint.Tolerance(),
