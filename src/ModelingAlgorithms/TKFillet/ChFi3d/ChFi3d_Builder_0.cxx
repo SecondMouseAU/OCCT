@@ -33,7 +33,11 @@
 #include <Approx_SameParameter.hxx>
 #include <Bnd_Box2d.hxx>
 #include <BndLib_Add2dCurve.hxx>
+#include <BOPAlgo_ArgumentAnalyzer.hxx>
 #include <BRepAdaptor_Curve2d.hxx>
+#include <BRepBuilderAPI_Copy.hxx>
+#include <BRepCheck_Analyzer.hxx>
+#include <BRepGProp.hxx>
 #include <BRepLib.hxx>
 #include <BRepTools.hxx>
 #include <BRep_Tool.hxx>
@@ -81,7 +85,9 @@
 #include <IntWalk_PWalking.hxx>
 #include <Law_Composite.hxx>
 #include <LocalAnalysis_CurveContinuity.hxx>
+#include <GProp_GProps.hxx>
 #include <Precision.hxx>
+#include <ShapeFix_Shape.hxx>
 #include <ProjLib_ProjectedCurve.hxx>
 #include <Standard_NotImplemented.hxx>
 #include <gp_Pnt.hxx>
@@ -4185,6 +4191,58 @@ void ChFi3d_StripeEdgeInter(const occ::handle<ChFiDS_Stripe>& theStripe1,
       }
     }
   }
+}
+
+//=================================================================================================
+
+TopoDS_Shape ChFi3d_ValidResult(const TopoDS_Shape& theShape)
+{
+  if (BRepCheck_Analyzer(theShape).IsValid())
+  {
+    return theShape;
+  }
+  {
+    BRepBuilderAPI_Copy aCopy(theShape);
+    BRepLib::SameParameter(aCopy.Shape(), Precision::Confusion(), true);
+    if (BRepCheck_Analyzer(aCopy.Shape()).IsValid())
+    {
+      return theShape;
+    }
+  }
+  BRepBuilderAPI_Copy aCopy(theShape);
+  ShapeFix_Shape      aFixer(aCopy.Shape());
+  aFixer.Perform();
+  const TopoDS_Shape aFixed = aFixer.Shape();
+  if (aFixed.IsNull() || !BRepCheck_Analyzer(aFixed).IsValid())
+  {
+    return TopoDS_Shape();
+  }
+  // A repair that adds or removes material is not a repair of a face: compare the volume of a
+  // solid, the area of a shell.
+  const bool   isSolid = TopExp_Explorer(theShape, TopAbs_SOLID).More();
+  GProp_GProps aProps, aFixedProps;
+  if (isSolid)
+  {
+    BRepGProp::VolumeProperties(theShape, aProps, 1.e-7);
+    BRepGProp::VolumeProperties(aFixed, aFixedProps, 1.e-7);
+  }
+  else
+  {
+    BRepGProp::SurfaceProperties(theShape, aProps, 1.e-7);
+    BRepGProp::SurfaceProperties(aFixed, aFixedProps, 1.e-7);
+  }
+  const double aTolerance = 1.e-6 * std::max(std::abs(aProps.Mass()), std::abs(aFixedProps.Mass()));
+  if (std::abs(aFixedProps.Mass() - aProps.Mass()) > aTolerance)
+  {
+    return TopoDS_Shape();
+  }
+  // Blends that overlap give a shape that ShapeFix also makes valid, and that still crosses
+  // itself: it is not the shape that was asked for.
+  BOPAlgo_ArgumentAnalyzer anAnalyzer;
+  anAnalyzer.SetShape1(aFixed);
+  anAnalyzer.SelfInterMode() = true;
+  anAnalyzer.Perform();
+  return anAnalyzer.HasFaulty() ? TopoDS_Shape() : aFixed;
 }
 
 //=================================================================================================

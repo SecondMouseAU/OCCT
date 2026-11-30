@@ -2154,11 +2154,7 @@ TEST(BRepFilletAPI_MakeFilletTest, FilletCornerExtendedAlongSeam)
     aFillet.Add(11.31318695020745, anArc);
     ASSERT_NO_THROW(aFillet.Build());
     ASSERT_TRUE(aFillet.IsDone());
-    // Along the seam the result is still invalid: the seam is not cut where the fillet meets it.
-    if (!aCase.IsSeamAlong)
-    {
-      EXPECT_TRUE(BRepCheck_Analyzer(aFillet.Shape()).IsValid());
-    }
+    EXPECT_TRUE(BRepCheck_Analyzer(aFillet.Shape()).IsValid());
     GProp_GProps anAfter;
     BRepGProp::VolumeProperties(aFillet.Shape(), anAfter, 1.e-7);
     EXPECT_NEAR(anAfter.Mass() - aBefore.Mass(), 527.47, 1.e-3 * 527.47);

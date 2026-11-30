@@ -427,6 +427,15 @@ bool ChFi3d_HasCommonEndpoint(const Geom2dInt_GInter&    theIntersector,
                               bool&                      theFirstCurveStart,
                               bool&                      theSecondCurveStart);
 
+//! The result of a fillet or a chamfer as a valid solid. A result that BRepCheck rejects can be
+//! right in everything but one face: a face whose wire cannot be oriented, or crosses itself,
+//! where a blend meets a seam or another blend. ShapeFix repairs such a face and moves no material.
+//! @param[in] theShape result of the builder
+//! @return theShape if it is valid, or becomes valid under the SameParameter pass its callers
+//! apply next; else a repaired copy, if that is valid, has the volume of theShape (the area, for
+//! a shell) and does not cross itself; else a null shape, which the caller reports as a failure
+TopoDS_Shape ChFi3d_ValidResult(const TopoDS_Shape& theShape);
+
 int ChFi3d_IndexOfSurfData(const TopoDS_Vertex&              V1,
                            const occ::handle<ChFiDS_Stripe>& CD,
                            int&                              sens);
