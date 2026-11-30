@@ -1038,3 +1038,25 @@ TEST(BRepFilletAPI_MakeChamferTest, RoundedEndUsesCurrentContour)
     }
   }
 }
+
+//==================================================================================================
+
+TEST(BRepFilletAPI_MakeChamferTest, ChamferAsLongAsItsEdgeIsNotReturnedInvalid)
+{
+  // A distance equal to the box's edge length consumes both faces of the edge: the chamfer must
+  // be declined or valid, for every edge, whatever the order the edges are numbered in.
+  const TopoDS_Shape aBox = BRepPrimAPI_MakeBox(10.0, 10.0, 10.0).Shape();
+  NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher> anEdges;
+  TopExp::MapShapes(aBox, TopAbs_EDGE, anEdges);
+  ASSERT_EQ(anEdges.Extent(), 12);
+  for (int anEdgeIndex = 1; anEdgeIndex <= anEdges.Extent(); ++anEdgeIndex)
+  {
+    BRepFilletAPI_MakeChamfer aChamfer(aBox);
+    aChamfer.Add(10.0, TopoDS::Edge(anEdges(anEdgeIndex)));
+    aChamfer.Build();
+    if (aChamfer.IsDone())
+    {
+      EXPECT_TRUE(BRepCheck_Analyzer(aChamfer.Shape()).IsValid()) << anEdgeIndex;
+    }
+  }
+}

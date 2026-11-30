@@ -38,6 +38,7 @@
 #include <ChFi3d.hxx>
 #include <ChFi3d_Builder_0.hxx>
 #include <ChFi3d_ChBuilder.hxx>
+#include <cmath>
 #include <ChFiDS_ChamfSpine.hxx>
 #include <ChFiDS_CircSection.hxx>
 #include <ChFiDS_SurfData.hxx>
@@ -159,6 +160,17 @@ void ExtentSpineOnCommonFace(occ::handle<ChFiDS_Spine>& Spine1,
   {
     tga2   = sinalpha / temp;
     d2plus = dis2 / tga2;
+  }
+
+  // Parallel tangents (sinalpha = 0) have no crossing point: tga is 0 and the extension
+  // dis / tga is infinite. A non-finite extension is no extension.
+  if (!std::isfinite(d1plus))
+  {
+    d1plus = 0.;
+  }
+  if (!std::isfinite(d2plus))
+  {
+    d2plus = 0.;
   }
 
   // extension by the calculated distance

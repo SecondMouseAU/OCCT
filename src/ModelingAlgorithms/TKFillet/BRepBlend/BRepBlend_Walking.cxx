@@ -57,6 +57,7 @@
 #include <gce_MakePln.hxx>
 #include <Geom2d_Curve.hxx>
 #include <gp_Pnt2d.hxx>
+#include <cmath>
 #include <math_FunctionSetRoot.hxx>
 #include <math_Gauss.hxx>
 
@@ -382,6 +383,12 @@ void BRepBlend_Walking::Perform(Blend_Function&    Func,
   {
     line->Clear();
     doextremities = false;
+  }
+  // A walk over a non-finite range is undefined: CorrectExtremityOnOneRst would project a NaN
+  // point onto a guide of infinite parameter range. Report not done, as for any failed walk.
+  if (!std::isfinite(Pdep) || !std::isfinite(Pmax) || !std::isfinite(Fleche))
+  {
+    return;
   }
   tolpoint3d = Tol3d;
   tolgui     = std::abs(TolGuide);
