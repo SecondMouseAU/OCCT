@@ -1442,7 +1442,18 @@ TEST(BRepFilletAPI_MakeFilletTest, ConeCornerIsInvariantUnderRotation)
 
 TEST(BRepFilletAPI_MakeFilletTest, CollapsedFreeBoundarySectionSharesEndpoint)
 {
-  for (const double aShift : {0.0, -0.0005, 0.0005})
+  // Failures came in narrow bands of shift, so step through the range instead of picking values
+  NCollection_Sequence<double> aShifts;
+  for (int aStep = -30; aStep <= 30; ++aStep)
+  {
+    aShifts.Append(aStep * 5.e-5);
+  }
+  // Sections collapsed onto the arc at one end
+  for (const double aShift : {-0.00246, -0.00227, -0.00336})
+  {
+    aShifts.Append(aShift);
+  }
+  for (const double aShift : aShifts)
   {
     const TopoDS_Edge anArc =
       BRepBuilderAPI_MakeEdge(gp_Circ(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), 500), 0, M_PI);
