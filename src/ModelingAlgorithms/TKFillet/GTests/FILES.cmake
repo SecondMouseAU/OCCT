@@ -2,6 +2,7 @@
 set(OCCT_TKFillet_GTests_FILES_LOCATION "${CMAKE_CURRENT_LIST_DIR}")
 
 set(OCCT_TKFillet_GTests_FILES
+  BRepFilletAPI_ChamferMatrix_Test.cxx
   BRepFilletAPI_MakeChamfer_Test.cxx
   BRepFilletAPI_MakeFillet_OppositeEdges_Test.cxx
   BRepFilletAPI_MakeFillet2d_Test.cxx
@@ -10,6 +11,9 @@ set(OCCT_TKFillet_GTests_FILES
   BRepFilletAPI_MakeFillet_WiderThanFace_Test.cxx
   ChFi3d_Builder_0_Test.cxx
   ChFi3d_Builder_C1_Test.cxx
+  ChFi3d_CornerClassification_Test.cxx
+  ChFi3d_CornerRecoil_Test.cxx
+  ChFi3d_ChamferCornerExtension_Test.cxx
   ChFi3d_Hatching_Test.cxx
   BRepFilletAPI_ShallowLoft_Test.cxx
   BlendFunc_InvTolerance_Test.cxx
