@@ -1532,8 +1532,9 @@ TEST(BRepFilletAPI_MakeFilletTest, CollapsedFreeBoundarySectionSharesEndpoint)
   {
     aShifts.Append(aStep * 5.e-5);
   }
-  // Sections collapsed onto the arc at one end, and one with coincident points at the far end
-  for (const double aShift : {-0.00246, -0.00227, -0.00336, 0.00223, 0.002274})
+  // Sections collapsed onto the arc at one end, one with coincident points at the far end,
+  // and 0.002606, which is invalid on most platforms without the larger allowance
+  for (const double aShift : {-0.00246, -0.00227, -0.00336, 0.00223, 0.002274, 0.002606})
   {
     aShifts.Append(aShift);
   }
