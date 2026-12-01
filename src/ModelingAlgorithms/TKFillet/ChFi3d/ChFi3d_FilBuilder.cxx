@@ -2283,6 +2283,11 @@ void ChFi3d_FilBuilder::SplitSurf(NCollection_Sequence<occ::handle<ChFiDS_SurfDa
          ii++)
     {
     }
+    // The remaining points can all coincide with this one
+    if (ii > Nbpnt)
+    {
+      break;
+    }
 
     const Blend_Point& pnt = Line->Point(ii);
     c                      = pnt.Parameter();
