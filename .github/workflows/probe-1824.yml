@@ -4,6 +4,8 @@ name: probe-1824
 on:
   push:
     branches: [ci/probe-1824]
+  pull_request:
+    branches: [master]
 jobs:
   probe:
     name: probe on ${{ matrix.name }}
