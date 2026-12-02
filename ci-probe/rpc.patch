@@ -1,0 +1,50 @@
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+index be552328b..924e23967 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+@@ -25,6 +25,7 @@
+ 
+ #include <Adaptor2d_Curve2d.hxx>
+ #include <Blend_FuncInv.hxx>
++#include <cstdio>
+ #include <BRepAdaptor_Curve.hxx>
+ #include <BRepBlend_Line.hxx>
+ #include <BRepLib_MakeFace.hxx>
+@@ -2102,6 +2103,8 @@ static void ChFi3d_MakeExtremities(occ::handle<ChFiDS_Stripe>& Stripe,
+                             tolreached,
+                             0);
+       }
++      { const gp_Pnt2d e0 = Stripe->FirstPCurve()->Value(Stripe->FirstPCurve()->FirstParameter()), e1 = Stripe->FirstPCurve()->Value(Stripe->FirstPCurve()->LastParameter());
++        std::fprintf(stderr, "RPC4 first end: plane=%d tolreached=%.6g C3d [%.9g %.9g] pcurve ends (%.9g %.9g) (%.9g %.9g) points %.6g apart\n", (int)plane, tolreached, C3d->FirstParameter(), C3d->LastParameter(), e0.X(), e0.Y(), e1.X(), e1.Y(), cpdeb1.Point().Distance(cpdeb2.Point())); }
+       TopOpeBRepDS_Curve Crv(C3d, tolreached);
+       Stripe->ChangeFirstCurve(DStr.AddCurve(Crv));
+       Stripe->ChangeFirstParameters(Pardeb, Parfin);
+@@ -2193,6 +2196,8 @@ static void ChFi3d_MakeExtremities(occ::handle<ChFiDS_Stripe>& Stripe,
+                             tolreached,
+                             0);
+       }
++      { const gp_Pnt2d e0 = Stripe->LastPCurve()->Value(Stripe->LastPCurve()->FirstParameter()), e1 = Stripe->LastPCurve()->Value(Stripe->LastPCurve()->LastParameter());
++        std::fprintf(stderr, "RPC4 last end: plane=%d tolreached=%.6g C3d [%.9g %.9g] pcurve ends (%.9g %.9g) (%.9g %.9g) points %.6g apart\n", (int)plane, tolreached, C3d->FirstParameter(), C3d->LastParameter(), e0.X(), e0.Y(), e1.X(), e1.Y(), cpfin1.Point().Distance(cpfin2.Point())); }
+       TopOpeBRepDS_Curve Crv(C3d, tolreached);
+       Stripe->ChangeLastCurve(DStr.AddCurve(Crv));
+       Stripe->ChangeLastParameters(Pardeb, Parfin);
+diff --git a/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib.cxx b/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib.cxx
+index 96c80d7af..6442ac138 100644
+--- a/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib.cxx
++++ b/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib.cxx
+@@ -31,6 +31,7 @@
+ #include <AdvApprox_ApproxAFunction.hxx>
+ #include <AppParCurves_MultiBSpCurve.hxx>
+ #include <Approx_CurvilinearParameter.hxx>
++#include <cstdio>
+ #include <Approx_SameParameter.hxx>
+ #include <BRep_Builder.hxx>
+ #include <BRep_GCurve.hxx>
+@@ -1632,6 +1633,7 @@ TopoDS_Edge BRepLib::SameParameter(const TopoDS_Edge& theEdge,
+           const occ::handle<Adaptor3d_Curve>&   aHCurv   = HC;   // to avoid ambiguity
+           const occ::handle<Adaptor2d_Curve2d>& aHCurv2d = HC2d; // to avoid ambiguity
+           Approx_SameParameter                  SameP(aHCurv, aHCurv2d, HS, aTol);
++          std::fprintf(stderr, "RPC3 SameP error=%.6g edgeTol=%.6g isSameP=%d isDone=%d tolreached=%.6g range=[%.6g %.6g]\n", error, anEdgeTol, (int)SameP.IsSameParameter(), (int)SameP.IsDone(), SameP.IsDone() ? SameP.TolReached() : -1., f3d, l3d);
+ 
+           if (SameP.IsSameParameter())
+           {

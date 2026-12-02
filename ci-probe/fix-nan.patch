@@ -1,0 +1,22 @@
+diff --git a/src/ModelingData/TKGeomBase/Approx/Approx_SameParameter.cxx b/src/ModelingData/TKGeomBase/Approx/Approx_SameParameter.cxx
+index 32d298016..6d032b5a8 100644
+--- a/src/ModelingData/TKGeomBase/Approx/Approx_SameParameter.cxx
++++ b/src/ModelingData/TKGeomBase/Approx/Approx_SameParameter.cxx
+@@ -181,13 +181,14 @@ static double ComputeTolReached(const occ::handle<Adaptor3d_Curve>& c3d,
+       d2 = Precision::Infinite();
+       break;
+     }
+-    if (Precision::IsInfinite(Pcons.X()) || Precision::IsInfinite(Pcons.Y())
+-        || Precision::IsInfinite(Pcons.Z()))
++    const double aSqDist = Pc3d.SquareDistance(Pcons);
++    // A point at infinity or not a number is no deviation to take the maximum of
++    if (!std::isfinite(aSqDist))
+     {
+       d2 = Precision::Infinite();
+       break;
+     }
+-    d2 = std::max(d2, Pc3d.SquareDistance(Pcons));
++    d2 = std::max(d2, aSqDist);
+   }
+ 
+   const double aMult      = 1. + 0.05; //

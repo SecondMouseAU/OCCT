@@ -10,6 +10,8 @@
 #include <BRepAdaptor_Surface.hxx>
 #include <BRep_Tool.hxx>
 #include <Geom2d_Curve.hxx>
+#include <Geom2d_BSplineCurve.hxx>
+#include <Geom2d_TrimmedCurve.hxx>
 #include <TopoDS_Vertex.hxx>
 #include <TopoDS_Face.hxx>
 #include <BRepCheck_Analyzer.hxx>
@@ -74,6 +76,20 @@ static void dumpWire(const TopoDS_Face& theFace, const TopoDS_Shape& theWire)
     {
       gp_Pnt2d p0 = pc->Value(u0), p1 = pc->Value(u1);
       std::printf(" uv (%.9g %.9g) -> (%.9g %.9g)", p0.X(), p0.Y(), p1.X(), p1.Y());
+    }
+    if (!pc.IsNull() && getenv("G_PCURVE"))
+    {
+      occ::handle<Geom2d_Curve> bas = pc;
+      while (occ::handle<Geom2d_TrimmedCurve> tr = occ::down_cast<Geom2d_TrimmedCurve>(bas)) bas = tr->BasisCurve();
+      std::printf("\n      pcurve %s range [%.9g %.9g]", bas->DynamicType()->Name(), u0, u1);
+      if (occ::handle<Geom2d_BSplineCurve> bs = occ::down_cast<Geom2d_BSplineCurve>(bas))
+      {
+        std::printf(" deg %d poles %d knots %d rational %d\n", bs->Degree(), bs->NbPoles(), bs->NbKnots(), (int)bs->IsRational());
+        for (int i = 1; i <= bs->NbKnots(); ++i) std::printf("        knot %.17g mult %d\n", bs->Knot(i), bs->Multiplicity(i));
+        for (int i = 1; i <= bs->NbPoles(); ++i) std::printf("        pole %d (%.9g %.9g)\n", i, bs->Pole(i).X(), bs->Pole(i).Y());
+      }
+      else
+        std::printf("\n");
     }
     std::printf(" vt %.3g %.3g\n", BRep_Tool::Tolerance(TopExp::FirstVertex(e)), BRep_Tool::Tolerance(TopExp::LastVertex(e)));
   }
