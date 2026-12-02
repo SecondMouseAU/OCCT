@@ -6,6 +6,12 @@
 #include <BRepBuilderAPI_MakeWire.hxx>
 #include <BRepBuilderAPI_Sewing.hxx>
 #include <BRepCheck.hxx>
+#include <BRepAdaptor_Curve.hxx>
+#include <BRepAdaptor_Surface.hxx>
+#include <BRep_Tool.hxx>
+#include <Geom2d_Curve.hxx>
+#include <TopoDS_Vertex.hxx>
+#include <TopoDS_Face.hxx>
 #include <BRepCheck_Analyzer.hxx>
 #include <BRepCheck_Result.hxx>
 #include <TopExp_Explorer.hxx>
@@ -40,8 +46,43 @@
 #endif
 
 
+static const char* curveName(GeomAbs_CurveType t)
+{
+  static const char* n[] = {"Line", "Circle", "Ellipse", "Hyperbola", "Parabola", "Bezier", "BSpline", "Offset", "Other"};
+  return n[(int)t];
+}
+static const char* surfName(GeomAbs_SurfaceType t)
+{
+  static const char* n[] = {"Plane", "Cylinder", "Cone", "Sphere", "Torus", "Bezier", "BSpline", "Revol", "Extrusion", "Offset", "Other"};
+  return n[(int)t];
+}
+// the edges of a wire with their ends in space and on the face, and the tolerances: what BRepCheck judged self-intersecting
+static void dumpWire(const TopoDS_Face& theFace, const TopoDS_Shape& theWire)
+{
+  BRepAdaptor_Surface aS(theFace);
+  std::printf("    face %s\n", surfName(aS.GetType()));
+  for (TopExp_Explorer ex(theWire, TopAbs_EDGE); ex.More(); ex.Next())
+  {
+    const TopoDS_Edge& e = TopoDS::Edge(ex.Current());
+    BRepAdaptor_Curve  c(e);
+    double             u0 = 0, u1 = 0;
+    occ::handle<Geom2d_Curve> pc = BRep_Tool::CurveOnSurface(e, theFace, u0, u1);
+    gp_Pnt a = c.Value(c.FirstParameter()), b = c.Value(c.LastParameter());
+    std::printf("    edge %s or=%d t=%.3g [%.9g %.9g] (%.9g %.9g %.9g) -> (%.9g %.9g %.9g)", curveName(c.GetType()), (int)e.Orientation(),
+                BRep_Tool::Tolerance(e), c.FirstParameter(), c.LastParameter(), a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z());
+    if (!pc.IsNull())
+    {
+      gp_Pnt2d p0 = pc->Value(u0), p1 = pc->Value(u1);
+      std::printf(" uv (%.9g %.9g) -> (%.9g %.9g)", p0.X(), p0.Y(), p1.X(), p1.Y());
+    }
+    std::printf(" vt %.3g %.3g\n", BRep_Tool::Tolerance(TopExp::FirstVertex(e)), BRep_Tool::Tolerance(TopExp::LastVertex(e)));
+  }
+}
+
 static void diag(const TopoDS_Shape& theShape)
 {
+  NCollection_IndexedDataMap<TopoDS_Shape, NCollection_List<TopoDS_Shape>, TopTools_ShapeMapHasher> aWireFaces;
+  TopExp::MapShapesAndAncestors(theShape, TopAbs_WIRE, TopAbs_FACE, aWireFaces);
   BRepCheck_Analyzer anAna(theShape);
   const TopAbs_ShapeEnum aTypes[] = {TopAbs_VERTEX, TopAbs_EDGE, TopAbs_WIRE, TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID};
   const char* aNames[] = {"VERTEX", "EDGE", "WIRE", "FACE", "SHELL", "SOLID"};
@@ -62,6 +103,8 @@ static void diag(const TopoDS_Shape& theShape)
         BRepCheck::Print(st, std::cout);
         std::cout.flush();
         std::printf("\n");
+        if (t == 2 && getenv("G_DUMP") && aWireFaces.Contains(ex.Current()))
+          dumpWire(TopoDS::Face(aWireFaces.FindFromKey(ex.Current()).First()), ex.Current());
       }
     }
   }
@@ -99,6 +142,17 @@ static void dumpFpu()
 #ifdef _WIN32
   unsigned int aCW = 0; _controlfp_s(&aCW, 0, 0); std::printf("fpu cw=%08x\n", aCW);
 #endif
+}
+
+static void dumpAllWires(const TopoDS_Shape& theShape)
+{
+  NCollection_IndexedDataMap<TopoDS_Shape, NCollection_List<TopoDS_Shape>, TopTools_ShapeMapHasher> aWireFaces;
+  TopExp::MapShapesAndAncestors(theShape, TopAbs_WIRE, TopAbs_FACE, aWireFaces);
+  for (int i = 1; i <= aWireFaces.Extent(); ++i)
+  {
+    std::printf("  WIRE #%d\n", i);
+    dumpWire(TopoDS::Face(aWireFaces(i).First()), aWireFaces.FindKey(i));
+  }
 }
 
 static bool gVerbose = false;
@@ -158,6 +212,7 @@ static void run(double aShift)
   if (aDone && !aValid && gVerbose) { std::printf("shift=%+.5f invalid, details:\n", aShift); diag(aFillet.Shape()); }
   std::printf("shift=%+.7f shellvalid=%d done=%d valid=%d area=%.3f maxtol=%.3g vtol=%.3g nv=%d%s\n", aShift, (int)aShellValid,
               (int)aDone, (int)aValid, anArea, aMaxTol, aMaxVTol, aNbV, aThrew ? " THREW" : "");
+  if (aDone && getenv("G_DUMPALL")) dumpAllWires(aFillet.Shape());
   std::fflush(stdout);
 }
 
