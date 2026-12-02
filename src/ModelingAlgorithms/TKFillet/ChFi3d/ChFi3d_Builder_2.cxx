@@ -111,18 +111,14 @@ static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
                                const ChFiDS_CommonPoint& theSecond,
                                const double              theTolerance)
 {
-  if (theFirst.Point().IsEqual(theSecond.Point(), theTolerance))
+  const double aTolerance = std::max(theTolerance, theFirst.Tolerance() + theSecond.Tolerance());
+  if (theFirst.Point().IsEqual(theSecond.Point(), aTolerance))
   {
     return true;
   }
   if (!theFirst.IsOnArc() || !theSecond.IsOnArc() || !theFirst.Arc().IsSame(theSecond.Arc()))
   {
     return false;
-  }
-  const double aTolerance = std::max(theTolerance, theFirst.Tolerance() + theSecond.Tolerance());
-  if (theFirst.Point().IsEqual(theSecond.Point(), aTolerance))
-  {
-    return true;
   }
   if (!theFirst.HasVector() || !theSecond.HasVector()
       || theFirst.Vector().Magnitude() <= gp::Resolution()
