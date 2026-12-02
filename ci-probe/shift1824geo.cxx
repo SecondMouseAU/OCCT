@@ -16,6 +16,7 @@
 #include <TopoDS_Face.hxx>
 #include <BRepCheck_Analyzer.hxx>
 #include <BRepCheck_Result.hxx>
+#include <BRepCheck_Wire.hxx>
 #include <TopExp_Explorer.hxx>
 #include <iostream>
 #include <BRepFilletAPI_MakeFillet.hxx>
@@ -121,6 +122,22 @@ static void diag(const TopoDS_Shape& theShape)
         std::printf("\n");
         if (t == 2 && getenv("G_DUMP") && aWireFaces.Contains(ex.Current()))
           dumpWire(TopoDS::Face(aWireFaces.FindFromKey(ex.Current()).First()), ex.Current());
+        if (t == 2 && st == BRepCheck_SelfIntersectingWire && getenv("G_DUMP") && aWireFaces.Contains(ex.Current()))
+        {
+          // which two edges BRepCheck_Wire::SelfIntersect names, and where their pcurves cross
+          const TopoDS_Face aFace = TopoDS::Face(aWireFaces.FindFromKey(ex.Current()).First());
+          BRepCheck_Wire    aCheck(TopoDS::Wire(ex.Current()));
+          TopoDS_Edge       e1, e2;
+          aCheck.SelfIntersect(aFace, e1, e2, false);
+          int k = 0, i1 = 0, i2 = 0;
+          for (TopExp_Explorer ee(ex.Current(), TopAbs_EDGE); ee.More(); ee.Next())
+          {
+            ++k;
+            if (ee.Current().IsSame(e1)) i1 = k;
+            if (ee.Current().IsSame(e2)) i2 = k;
+          }
+          std::printf("    SelfIntersect names edge %d and edge %d of this wire\n", i1, i2);
+        }
       }
     }
   }
