@@ -925,3 +925,69 @@ TEST(BRepFilletAPI_MakeFilletTest, CollapsedFreeBoundarySectionSharesEndpoint)
     EXPECT_NEAR(aProperties.Mass(), 803799.0, 803799.0 * 1.e-4) << aShift;
   }
 }
+
+TEST(BRepFilletAPI_MakeFilletTest, CollapsedFreeBoundarySectionAtSmallTilt)
+{
+  // The faces tilt by 0.2 and 0.15. The fillet pcurves then cross the arc at a sine of 0.015, so
+  // the ends of a collapsed section lie 2e-3 apart, more than ten times the 3D tolerance
+  struct Case
+  {
+    double Tilt;
+    double Shift;
+    double Area;
+  };
+
+  const Case aCases[] = {{40, -0.005415, 788487.0},
+                         {40, -0.005265, 788487.0},
+                         {40, -0.005205, 788487.0},
+                         {40, -0.004305, 788487.0},
+                         {30, -0.005265, 787145.0},
+                         {30, -0.004965, 787145.0},
+                         {30, -0.004485, 787145.0}};
+  for (const Case& aCase : aCases)
+  {
+    const TopoDS_Edge anArc =
+      BRepBuilderAPI_MakeEdge(gp_Circ(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), 500), 0, M_PI);
+    const TopoDS_Edge aChord =
+      BRepBuilderAPI_MakeEdge(TopExp::LastVertex(anArc), TopExp::FirstVertex(anArc));
+    const TopoDS_Wire     aWire = BRepBuilderAPI_MakeWire(anArc, aChord);
+    const TopoDS_Face     aBase = BRepBuilderAPI_MakeFace(aWire);
+    BRepPrimAPI_MakePrism anUpper(aBase, gp_Vec(aCase.Shift, aCase.Tilt, 200));
+    BRepPrimAPI_MakePrism aLower(aBase, gp_Vec(0, 0, -300));
+    ASSERT_TRUE(anUpper.IsDone());
+    ASSERT_TRUE(aLower.IsDone());
+    ASSERT_EQ(anUpper.Generated(anArc).Size(), 1u);
+    ASSERT_EQ(aLower.Generated(anArc).Size(), 1u);
+    BRepBuilderAPI_Sewing aSewing;
+    aSewing.Add(anUpper.Generated(anArc).First());
+    aSewing.Add(aLower.Generated(anArc).First());
+    aSewing.Perform();
+    const TopoDS_Shape aShell = aSewing.SewedShape();
+    ASSERT_FALSE(aShell.IsNull());
+    ASSERT_TRUE(BRepCheck_Analyzer(aShell).IsValid());
+    NCollection_IndexedDataMap<TopoDS_Shape,
+                               NCollection_List<TopoDS_Shape>,
+                               TopTools_ShapeMapHasher>
+      anEdgeFaces;
+    TopExp::MapShapesAndAncestors(aShell, TopAbs_EDGE, TopAbs_FACE, anEdgeFaces);
+    TopoDS_Edge aSharedEdge;
+    for (int anEdgeIndex = 1; anEdgeIndex <= anEdgeFaces.Extent(); ++anEdgeIndex)
+    {
+      if (anEdgeFaces(anEdgeIndex).Size() == 2)
+      {
+        aSharedEdge = TopoDS::Edge(anEdgeFaces.FindKey(anEdgeIndex));
+        break;
+      }
+    }
+    ASSERT_FALSE(aSharedEdge.IsNull());
+    BRepFilletAPI_MakeFillet aFillet(aShell);
+    aFillet.SetParams(0.01, 1.e-4, 1.e-5, 1.e-4, 1.e-5, 1.e-3);
+    aFillet.Add(75, aSharedEdge);
+    aFillet.Build();
+    ASSERT_TRUE(aFillet.IsDone()) << aCase.Shift;
+    EXPECT_TRUE(BRepCheck_Analyzer(aFillet.Shape()).IsValid()) << aCase.Shift;
+    GProp_GProps aProperties;
+    BRepGProp::SurfaceProperties(aFillet.Shape(), aProperties);
+    EXPECT_NEAR(aProperties.Mass(), aCase.Area, aCase.Area * 1.e-4) << aCase.Shift;
+  }
+}
