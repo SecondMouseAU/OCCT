@@ -105,8 +105,8 @@ static inline occ::handle<Geom2d_Curve> getCurveOnSurface(const TopoDS_Edge& the
 // Both ends on one arc means the section collapsed onto it. The fillet pcurves meet the arc
 // at a small angle there, so where they cross it is known across the arc to the tolerances of
 // the two points, but along it only to those tolerances divided by the sine of that angle.
-// Ends further apart along the arc than ten times the 3D tolerance are a section the walking
-// resolves, however small the angle
+// The sine counts as no less than 0.01, so the allowance along the arc is at most 100 times
+// the tolerances
 static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
                                const ChFiDS_CommonPoint& theSecond,
                                const double              theTolerance)
@@ -143,7 +143,7 @@ static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
   const gp_Vec aGap(theFirst.Point(), theSecond.Point());
   const double anAlong  = std::abs(aGap.Dot(anArcTangent));
   const double anAcross = (aGap - anArcTangent * aGap.Dot(anArcTangent)).Magnitude();
-  return anAcross <= aTolerance && anAlong * aSine <= aTolerance && anAlong <= 10. * theTolerance;
+  return anAcross <= aTolerance && anAlong * std::max(aSine, 0.01) <= aTolerance;
 }
 
 //===================================================================
