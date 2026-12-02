@@ -137,11 +137,15 @@ static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
   {
     return false;
   }
+  const double anArcSpeed = anArcTangent.Magnitude();
   anArcTangent.Normalize();
   const double aSine = std::max(theFirst.Vector().Normalized().Crossed(anArcTangent).Magnitude(),
                                 theSecond.Vector().Normalized().Crossed(anArcTangent).Magnitude());
   const gp_Vec aGap(theFirst.Point(), theSecond.Point());
-  const double anAlong  = std::abs(aGap.Dot(anArcTangent));
+  // The ends of a closed arc can be close in space and a whole period apart along it
+  const double anAlong =
+    std::max(std::abs(aGap.Dot(anArcTangent)),
+             std::abs(theSecond.ParameterOnArc() - theFirst.ParameterOnArc()) * anArcSpeed);
   const double anAcross = (aGap - anArcTangent * aGap.Dot(anArcTangent)).Magnitude();
   return anAcross <= aTolerance && anAlong * std::max(aSine, 0.01) <= aTolerance;
 }
