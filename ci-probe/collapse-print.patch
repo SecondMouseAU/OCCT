@@ -1,0 +1,47 @@
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+index 1cdb6a1..5594be6 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+@@ -25,6 +25,8 @@
+ 
+ #include <Adaptor2d_Curve2d.hxx>
+ #include <Blend_FuncInv.hxx>
++#include <cstdio>
++#include <cstdlib>
+ #include <BRepAdaptor_Curve.hxx>
+ #include <Geom2d_BSplineCurve.hxx>
+ #include <BRepBlend_Line.hxx>
+@@ -112,10 +114,19 @@ static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
+                                const ChFiDS_CommonPoint& theSecond,
+                                const double              theTolerance)
+ {
++  const bool aER = std::getenv("G_ENDRESET") != nullptr;
+   if (theFirst.Point().IsEqual(theSecond.Point(), theTolerance))
+   {
+     return true;
+   }
++  if (aER)
++  {
++    std::fprintf(stderr,
++                 "ER isCollapsed: points %.6g apart, tol3d %.3g, onArc %d %d, sameArc %d, tolerances %.3g %.3g, hasVector %d %d\n",
++                 theFirst.Point().Distance(theSecond.Point()), theTolerance, (int)theFirst.IsOnArc(), (int)theSecond.IsOnArc(),
++                 (int)(theFirst.IsOnArc() && theSecond.IsOnArc() && theFirst.Arc().IsSame(theSecond.Arc())), theFirst.Tolerance(),
++                 theSecond.Tolerance(), (int)theFirst.HasVector(), (int)theSecond.HasVector());
++  }
+   if (!theFirst.IsOnArc() || !theSecond.IsOnArc() || !theFirst.Arc().IsSame(theSecond.Arc()))
+   {
+     return false;
+@@ -144,6 +155,13 @@ static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
+   const gp_Vec aGap(theFirst.Point(), theSecond.Point());
+   const double anAlong  = std::abs(aGap.Dot(anArcTangent));
+   const double anAcross = (aGap - anArcTangent * aGap.Dot(anArcTangent)).Magnitude();
++  if (aER)
++  {
++    std::fprintf(stderr,
++                 "ER isCollapsed terms: aTolerance %.6g across %.6g (<= aTol %d) along %.6g sine %.6g along*sine %.6g (<= aTol %d) along <= 10*tol3d %d\n",
++                 aTolerance, anAcross, (int)(anAcross <= aTolerance), anAlong, aSine, anAlong * aSine, (int)(anAlong * aSine <= aTolerance),
++                 (int)(anAlong <= 10. * theTolerance));
++  }
+   return anAcross <= aTolerance && anAlong * aSine <= aTolerance && anAlong <= 10. * theTolerance;
+ }
+ 

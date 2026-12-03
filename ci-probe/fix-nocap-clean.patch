@@ -1,0 +1,26 @@
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+index 1cdb6a10b..e87501b7c 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+@@ -106,8 +106,10 @@ static inline occ::handle<Geom2d_Curve> getCurveOnSurface(const TopoDS_Edge& the
+ // Both ends on one arc means the section collapsed onto it. The fillet pcurves meet the arc
+ // at a small angle there, so where they cross it is known across the arc to the tolerances of
+ // the two points, but along it only to those tolerances divided by the sine of that angle.
+-// Ends further apart along the arc than ten times the 3D tolerance are a section the walking
+-// resolves, however small the angle
++// A section is collapsed when the ends agree across the arc to the tolerances and along it to
++// those tolerances divided by that sine. No absolute bound on the distance along the arc is added:
++// the sine already measures how well the walking can place the end along the arc, and a fixed
++// bound smaller than that uncertainty splits one end into two depending on rounding
+ static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
+                                const ChFiDS_CommonPoint& theSecond,
+                                const double              theTolerance)
+@@ -144,7 +146,7 @@ static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
+   const gp_Vec aGap(theFirst.Point(), theSecond.Point());
+   const double anAlong  = std::abs(aGap.Dot(anArcTangent));
+   const double anAcross = (aGap - anArcTangent * aGap.Dot(anArcTangent)).Magnitude();
+-  return anAcross <= aTolerance && anAlong * aSine <= aTolerance && anAlong <= 10. * theTolerance;
++  return anAcross <= aTolerance && anAlong * aSine <= aTolerance;
+ }
+ 
+ //===================================================================

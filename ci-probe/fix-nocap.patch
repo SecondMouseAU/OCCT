@@ -1,0 +1,13 @@
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+index 5594be6..8475b3d 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+@@ -162,7 +162,7 @@ static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
+                  aTolerance, anAcross, (int)(anAcross <= aTolerance), anAlong, aSine, anAlong * aSine, (int)(anAlong * aSine <= aTolerance),
+                  (int)(anAlong <= 10. * theTolerance));
+   }
+-  return anAcross <= aTolerance && anAlong * aSine <= aTolerance && anAlong <= 10. * theTolerance;
++  return anAcross <= aTolerance && anAlong * aSine <= aTolerance;
+ }
+ 
+ //===================================================================

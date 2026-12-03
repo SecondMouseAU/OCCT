@@ -1,0 +1,13 @@
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+index 5594be6..84153d6 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+@@ -115,7 +115,7 @@ static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
+                                const double              theTolerance)
+ {
+   const bool aER = std::getenv("G_ENDRESET") != nullptr;
+-  if (theFirst.Point().IsEqual(theSecond.Point(), theTolerance))
++  if (theFirst.Point().IsEqual(theSecond.Point(), theTolerance) || theFirst.Point().IsEqual(theSecond.Point(), 2.e-3))
+   {
+     return true;
+   }

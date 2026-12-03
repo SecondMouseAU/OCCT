@@ -1,0 +1,23 @@
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+index b1fe81f..56290fa 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+@@ -279,6 +279,18 @@ static void ChFi3d_CoupeParPlan(const ChFiDS_CommonPoint&         compoint1,
+             }
+           }
+         }
++        // The cut joins the two contacts: where it ends further than tol2d from either in the
++        // parameters of the fillet, it ends short of them on the surface, whatever its distance in space
++        if (plane
++            && (pcurve->Value(pcurve->FirstParameter()).Distance(UV1) > tol2d
++                || pcurve->Value(pcurve->LastParameter()).Distance(UV2) > tol2d))
++        {
++          if (aER)
++          {
++            std::fprintf(stderr, "ER CoupeParPlan: the cut ends short of its contacts, plane refused\n");
++          }
++          plane = false;
++        }
+       }
+       else
+       {

@@ -1,0 +1,16 @@
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+index be552328b..133513300 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+@@ -239,6 +239,11 @@ static void ChFi3d_CoupeParPlan(const ChFiDS_CommonPoint&         compoint1,
+       {
+         Pardeb = C3d->FirstParameter();
+         Parfin = C3d->LastParameter();
++        // A cutting curve less accurate than the section is long cannot stand for it
++        if (tolreached > P1.Distance(P2))
++        {
++          plane = false;
++        }
+       }
+       else
+       {
