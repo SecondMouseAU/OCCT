@@ -1,0 +1,183 @@
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
+index e0000ef57..3a96ea654 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
+@@ -28,6 +28,8 @@
+ //  Modified by skv - Mon Jun 16 15:50:44 2003 OCC615
+ 
+ #include <ChFi3d_Builder_0.hxx>
++#include <cstdio>
++#include <cstdlib>
+ 
+ #include <AppParCurves_MultiBSpCurve.hxx>
+ #include <Approx_SameParameter.hxx>
+@@ -4266,6 +4268,16 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+       // in fact there is a WLine and the approximation is launched.
+       // Then the result is corrected to get proper start and end points.
+       const occ::handle<IntSurf_LineOn2S>& L2S = IntKK.Line();
++      const bool                           aER = std::getenv("G_ENDRESET") != nullptr;
++      if (aER)
++      {
++        std::fprintf(stderr,
++                     "ER walk: S1type %d S2type %d tol3d %.6g tol2d %.6g Step %.4g NbPoints %d fleche %.6g\n",
++                     (int)S1->GetType(), (int)S2->GetType(), tol3d, tol2d, Step, L2S->NbPoints(), fleche);
++        std::fprintf(stderr,
++                     "ER Pardeb %.9g %.9g %.9g %.9g Parfin %.9g %.9g %.9g %.9g\n",
++                     Pardeb(1), Pardeb(2), Pardeb(3), Pardeb(4), Parfin(1), Parfin(2), Parfin(3), Parfin(4));
++      }
+ 
+       gp_Pnt codeb1 = S1->Value(Pardeb(1), Pardeb(2));
+       gp_Pnt codeb2 = S2->Value(Pardeb(3), Pardeb(4));
+@@ -4316,6 +4328,19 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+         L2S->RemovePoint(indf + 1);
+       }
+       nbp = indf;
++      if (aER)
++      {
++        double u1, v1, u2, v2;
++        L2S->Value(1).Parameters(u1, v1, u2, v2);
++        double w1, x1, w2, x2;
++        L2S->Value(nbp).Parameters(w1, x1, w2, x2);
++        std::fprintf(stderr,
++                     "ER codeb dist %.6g cofin dist %.6g tol1 %.6g tol2 %.6g bondeb %d bonfin %d\n",
++                     codeb1.Distance(codeb2), cofin1.Distance(cofin2), tol1, tol2, (int)bondeb, (int)bonfin);
++        std::fprintf(stderr, "ER truncated: nbp %d indd %d indf %d ddeb %.6g dfin %.6g\n", nbp, indd, indf, ddeb, dfin);
++        std::fprintf(stderr, "ER walk end points S1 uv: first (%.9g %.9g) last (%.9g %.9g)\n", u1, v1, w1, x1);
++        std::fprintf(stderr, "ER walk end points S2 uv: first (%.9g %.9g) last (%.9g %.9g)\n", u2, v2, w2, x2);
++      }
+       if (nbp == 1)
+       {
+         return false;
+@@ -4379,6 +4404,19 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+         }
+         dfin = 0.;
+       }
++      if (aER)
++      {
++        std::fprintf(stderr, "ER after insert blocks: nbp %d ddeb %.6g dfin %.6g (0 = the insert block ran)\n", nbp, ddeb, dfin);
++        if (std::atoi(std::getenv("G_ENDRESET")) >= 2)
++        {
++          for (int k = 1; k <= nbp; ++k)
++          {
++            double a, b, c, d;
++            L2S->Value(k).Parameters(a, b, c, d);
++            std::fprintf(stderr, "ER walk %d S1 (%.9g %.9g) S2 (%.9g %.9g)\n", k, a, b, c, d);
++          }
++        }
++      }
+       //
+       occ::handle<IntPatch_WLine> WL = new IntPatch_WLine(L2S, false);
+ 
+@@ -4406,6 +4444,27 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+       mbs.Curve(2, pol2d1);
+       NCollection_Array1<gp_Pnt2d> pol2d2(1, nbpol);
+       mbs.Curve(3, pol2d2);
++      if (aER)
++      {
++        std::fprintf(stderr,
++                     "ER approx: nbpol %d deg %d reset first %d (ddeb %.6g >= tol1 %.6g) reset last %d (dfin %.6g >= tol2 %.6g)\n",
++                     nbpol, mbs.Degree(), (int)(ddeb >= tol1), ddeb, tol1, (int)(dfin >= tol2), dfin, tol2);
++        std::fprintf(stderr,
++                     "ER poles before reset: first S1 (%.9g %.9g) S2 (%.9g %.9g) last S1 (%.9g %.9g) S2 (%.9g %.9g)\n",
++                     pol2d1(1).X(), pol2d1(1).Y(), pol2d2(1).X(), pol2d2(1).Y(), pol2d1(nbpol).X(), pol2d1(nbpol).Y(),
++                     pol2d2(nbpol).X(), pol2d2(nbpol).Y());
++        if (std::atoi(std::getenv("G_ENDRESET")) >= 2)
++        {
++          for (int k = 1; k <= nbpol; ++k)
++          {
++            std::fprintf(stderr, "ER pole %d S1 (%.9g %.9g) S2 (%.9g %.9g)\n", k, pol2d1(k).X(), pol2d1(k).Y(), pol2d2(k).X(),
++                         pol2d2(k).Y());
++          }
++        }
++        std::fprintf(stderr,
++                     "ER 3D poles vs targets: first %.6g from pntd, last %.6g from pntf\n",
++                     pol3d(1).Distance(pntd), pol3d(nbpol).Distance(pntf));
++      }
+       // The extremities of the intersection are reset on known points.
+       if (ddeb >= tol1)
+       {
+@@ -4431,6 +4490,15 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+       tolreached                              = ChFi3d_EvalTolReached(S1, Pc1, S2, Pc2, C3d);
+       tolreached                              = std::max(tolreached, ddeb);
+       tolreached                              = std::max(tolreached, dfin);
++      if (aER)
++      {
++        std::fprintf(stderr, "ER result: tolreached %.6g nbpol %d Pc1 range [%.9g %.9g]\n", tolreached, nbpol,
++                     Pc1->FirstParameter(), Pc1->LastParameter());
++        const gp_Pnt2d a = Pc1->Value(Pc1->FirstParameter()), b = Pc1->Value(Pc1->LastParameter());
++        std::fprintf(stderr, "ER result: Pc1 ends (%.9g %.9g) (%.9g %.9g)\n", a.X(), a.Y(), b.X(), b.Y());
++        std::fprintf(stderr, "ER result: Pc1 end minus contact: first (%.6g %.6g) last (%.6g %.6g)\n", a.X() - Pardeb(1), a.Y() - Pardeb(2),
++                     b.X() - Parfin(1), b.Y() - Parfin(2));
++      }
+       return true;
+     }
+   }
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+index 1cdb6a10b..b1fe81f97 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+@@ -25,6 +25,8 @@
+ 
+ #include <Adaptor2d_Curve2d.hxx>
+ #include <Blend_FuncInv.hxx>
++#include <cstdio>
++#include <cstdlib>
+ #include <BRepAdaptor_Curve.hxx>
+ #include <Geom2d_BSplineCurve.hxx>
+ #include <BRepBlend_Line.hxx>
+@@ -177,6 +179,13 @@ static void ChFi3d_CoupeParPlan(const ChFiDS_CommonPoint&         compoint1,
+   // Its boundary is built from the two surface parameters.
+   if (isCollapsedSection(compoint1, compoint2, tol3d))
+   {
++    if (std::getenv("G_ENDRESET") != nullptr)
++    {
++      std::fprintf(stderr,
++                   "ER CoupeParPlan: collapsed section, no plane: UV1 (%.9g %.9g) UV2 (%.9g %.9g) points %.6g apart tol1 %.3g tol2 %.3g\n",
++                   UV1.X(), UV1.Y(), UV2.X(), UV2.Y(), compoint1.Point().Distance(compoint2.Point()), compoint1.Tolerance(),
++                   compoint2.Tolerance());
++    }
+     plane = false;
+     return;
+   }
+@@ -227,7 +236,15 @@ static void ChFi3d_CoupeParPlan(const ChFiDS_CommonPoint&         compoint1,
+       Pfin(2) = UV2.Y();
+       Pfin(3) = u1;
+       Pfin(4) = v1;
+-      if (ChFi3d_ComputeCurves(HConge,
++      const bool aER = std::getenv("G_ENDRESET") != nullptr;
++      if (aER)
++      {
++        std::fprintf(stderr,
++                     "ER CoupeParPlan: UV1 (%.9g %.9g) UV2 (%.9g %.9g) points %.6g apart, fillet surface u [%.9g %.9g] v [%.9g %.9g]\n",
++                     UV1.X(), UV1.Y(), UV2.X(), UV2.Y(), P1.Distance(P2), HConge->FirstUParameter(),
++                     HConge->LastUParameter(), HConge->FirstVParameter(), HConge->LastVParameter());
++      }
++      const bool aERok = ChFi3d_ComputeCurves(HConge,
+                                HPlan,
+                                Pdeb,
+                                Pfin,
+@@ -236,7 +253,12 @@ static void ChFi3d_CoupeParPlan(const ChFiDS_CommonPoint&         compoint1,
+                                C2dint2,
+                                tol3d,
+                                tol2d,
+-                               tolreached))
++                               tolreached);
++      if (aER)
++      {
++        std::fprintf(stderr, "ER CoupeParPlan: ComputeCurves returned %d tolreached %.6g\n", (int)aERok, tolreached);
++      }
++      if (aERok)
+       {
+         Pardeb = C3d->FirstParameter();
+         Parfin = C3d->LastParameter();
+@@ -248,6 +270,10 @@ static void ChFi3d_CoupeParPlan(const ChFiDS_CommonPoint&         compoint1,
+             if (aPole.X() < HConge->FirstUParameter() || aPole.X() > HConge->LastUParameter()
+                 || aPole.Y() < HConge->FirstVParameter() || aPole.Y() > HConge->LastVParameter())
+             {
++              if (aER)
++              {
++                std::fprintf(stderr, "ER CoupeParPlan: pole %d (%.9g %.9g) leaves the surface, plane refused\n", i, aPole.X(), aPole.Y());
++              }
+               plane = false;
+               break;
+             }
