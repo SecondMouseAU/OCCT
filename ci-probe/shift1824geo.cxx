@@ -21,6 +21,7 @@
 #include <iostream>
 #include <BRepFilletAPI_MakeFillet.hxx>
 #include <BRepGProp.hxx>
+#include <BRepTools.hxx>
 #include <ShapeAnalysis_ShapeTolerance.hxx>
 #include <NCollection_IndexedMap.hxx>
 #include <BRepPrimAPI_MakePrism.hxx>
@@ -188,6 +189,48 @@ static void dumpAllWires(const TopoDS_Shape& theShape)
   }
 }
 
+// the faces and edges as BRepCheck_Shell sees them: every edge with its orientation in each face it bounds (composed with the face's own),
+// flagging the edges whose two faces give it the same orientation
+static void shellDiag(const TopoDS_Shape& theShape)
+{
+  std::vector<TopoDS_Face> aFaces;
+  {
+    NCollection_Map<TopoDS_Shape, TopTools_ShapeMapHasher> aSeen;
+    for (TopExp_Explorer ex(theShape, TopAbs_FACE); ex.More(); ex.Next())
+      if (aSeen.Add(ex.Current())) aFaces.push_back(TopoDS::Face(ex.Current()));
+  }
+  NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher> anEdges;
+  std::vector<std::vector<std::pair<int, int>>> anUse; // per edge: (face index, orientation)
+  for (size_t f = 0; f < aFaces.size(); ++f)
+  {
+    BRepAdaptor_Surface aS(aFaces[f]);
+    GProp_GProps        aP;
+    BRepGProp::SurfaceProperties(aFaces[f], aP);
+    std::printf("  SHELLDIAG face %zu %s or=%d area=%.6g tol=%.3g\n", f + 1, surfName(aS.GetType()), (int)aFaces[f].Orientation(), aP.Mass(),
+                BRep_Tool::Tolerance(aFaces[f]));
+    for (TopExp_Explorer ee(aFaces[f], TopAbs_EDGE); ee.More(); ee.Next())
+    {
+      const int anIdx = anEdges.Add(TopoDS::Edge(ee.Current()).Oriented(TopAbs_FORWARD));
+      if ((size_t)anIdx > anUse.size()) anUse.resize(anIdx);
+      anUse[anIdx - 1].push_back({(int)f + 1, (int)ee.Current().Orientation()});
+    }
+  }
+  for (int i = 1; i <= anEdges.Extent(); ++i)
+  {
+    const TopoDS_Edge& e = TopoDS::Edge(anEdges(i));
+    GProp_GProps       aL;
+    BRepGProp::LinearProperties(e, aL);
+    TopoDS_Vertex v0 = TopExp::FirstVertex(e), v1 = TopExp::LastVertex(e);
+    gp_Pnt        p0 = BRep_Tool::Pnt(v0), p1 = BRep_Tool::Pnt(v1);
+    bool          aBad = anUse[i - 1].size() == 2 && anUse[i - 1][0].second == anUse[i - 1][1].second;
+    std::printf("  SHELLDIAG edge %d %s len=%.6g tol=%.3g vt=%.3g/%.3g vdist=%.3g degen=%d uses:", i,
+                BRep_Tool::Degenerated(e) ? "DEGEN" : curveName(BRepAdaptor_Curve(e).GetType()), aL.Mass(), BRep_Tool::Tolerance(e),
+                BRep_Tool::Tolerance(v0), BRep_Tool::Tolerance(v1), p0.Distance(p1), (int)BRep_Tool::Degenerated(e));
+    for (auto& u : anUse[i - 1]) std::printf(" f%d:%s", u.first, u.second == 0 ? "FWD" : (u.second == 1 ? "REV" : "OTH"));
+    std::printf("%s\n", aBad ? "   <-- SAME ORIENTATION IN BOTH FACES" : "");
+  }
+}
+
 static bool gVerbose = false;
 static double genv(const char* n, double d) { const char* v = getenv(n); return v ? atof(v) : d; }
 static void run(double aShift)
@@ -246,6 +289,13 @@ static void run(double aShift)
   std::printf("shift=%+.7f shellvalid=%d done=%d valid=%d area=%.3f maxtol=%.3g vtol=%.3g nv=%d%s\n", aShift, (int)aShellValid,
               (int)aDone, (int)aValid, anArea, aMaxTol, aMaxVTol, aNbV, aThrew ? " THREW" : "");
   if (aDone && getenv("G_DUMPALL")) dumpAllWires(aFillet.Shape());
+  if (aDone && getenv("G_SHELLDIAG")) shellDiag(aFillet.Shape());
+  if (aDone && getenv("G_BREP"))
+  {
+    char aPath[1024];
+    std::snprintf(aPath, sizeof aPath, "%s/fillet_%.17g.brep", getenv("G_BREP"), aShift);
+    BRepTools::Write(aFillet.Shape(), aPath);
+  }
   std::fflush(stdout);
 }
 
