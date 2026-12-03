@@ -1,5 +1,5 @@
 diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
-index e0000ef57..3a96ea654 100644
+index e0000ef..92143c8 100644
 --- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
 +++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
 @@ -28,6 +28,8 @@
@@ -28,7 +28,33 @@ index e0000ef57..3a96ea654 100644
  
        gp_Pnt codeb1 = S1->Value(Pardeb(1), Pardeb(2));
        gp_Pnt codeb2 = S2->Value(Pardeb(3), Pardeb(4));
-@@ -4316,6 +4328,19 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+@@ -4299,6 +4311,25 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+           indf = i;
+         }
+       }
++      if (aER && std::atoi(std::getenv("G_ENDRESET")) >= 3)
++      {
++        // the raw walking line: ends, a sample, and the neighbourhood of the two nearest points
++        auto aPrint = [&](const int k) {
++          double a, b, c, d;
++          L2S->Value(k).Parameters(a, b, c, d);
++          std::fprintf(stderr,
++                       "ER raw %d S1 (%.9g %.9g) S2 (%.9g %.9g) dist to pntd %.6g to pntf %.6g\n",
++                       k, a, b, c, d, L2S->Value(k).Value().Distance(pntd), L2S->Value(k).Value().Distance(pntf));
++        };
++        std::fprintf(stderr, "ER raw line: nbp %d indd %d indf %d\n", nbp, indd, indf);
++        for (int k = 1; k <= nbp; ++k)
++        {
++          if (k <= 5 || k > nbp - 5 || k % std::max(1, nbp / 40) == 0 || std::abs(k - indd) <= 3 || std::abs(k - indf) <= 3)
++          {
++            aPrint(k);
++          }
++        }
++      }
+       if (indd > indf)
+       {
+         L2S->Reverse();
+@@ -4316,6 +4347,19 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
          L2S->RemovePoint(indf + 1);
        }
        nbp = indf;
@@ -48,7 +74,7 @@ index e0000ef57..3a96ea654 100644
        if (nbp == 1)
        {
          return false;
-@@ -4379,6 +4404,19 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+@@ -4379,6 +4423,19 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
          }
          dfin = 0.;
        }
@@ -68,7 +94,7 @@ index e0000ef57..3a96ea654 100644
        //
        occ::handle<IntPatch_WLine> WL = new IntPatch_WLine(L2S, false);
  
-@@ -4406,6 +4444,27 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+@@ -4406,6 +4463,27 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
        mbs.Curve(2, pol2d1);
        NCollection_Array1<gp_Pnt2d> pol2d2(1, nbpol);
        mbs.Curve(3, pol2d2);
@@ -96,7 +122,7 @@ index e0000ef57..3a96ea654 100644
        // The extremities of the intersection are reset on known points.
        if (ddeb >= tol1)
        {
-@@ -4431,6 +4490,15 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+@@ -4431,6 +4509,15 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
        tolreached                              = ChFi3d_EvalTolReached(S1, Pc1, S2, Pc2, C3d);
        tolreached                              = std::max(tolreached, ddeb);
        tolreached                              = std::max(tolreached, dfin);
@@ -113,7 +139,7 @@ index e0000ef57..3a96ea654 100644
      }
    }
 diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
-index 1cdb6a10b..b1fe81f97 100644
+index 1cdb6a1..b1fe81f 100644
 --- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
 +++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
 @@ -25,6 +25,8 @@

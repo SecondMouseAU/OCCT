@@ -1,0 +1,32 @@
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
+index e0000ef..ad244aa 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
+@@ -4322,7 +4322,17 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+       }
+       // The extremities are inserted in the line if the extremity points on it
+       // are too far and if pardeb and parfin are good.
+-      if (ddeb >= tol3d && bondeb)
++      // Too far is measured in space (tol3d) and in the parameters of both surfaces (tol2d): where
++      // a surface is stretched, a point within tol3d of the extremity can be far from it in the
++      // parameters, and the curve would then end short of the extremity on the surface.
++      // The analytic intersections above translate the pcurves on the same condition.
++      auto aFarInParameters = [tol2d](const IntSurf_PntOn2S& thePoint, const NCollection_Array1<double>& thePar) {
++        double aU1, aV1, aU2, aV2;
++        thePoint.Parameters(aU1, aV1, aU2, aV2);
++        return std::abs(aU1 - thePar(1)) > tol2d || std::abs(aV1 - thePar(2)) > tol2d
++               || std::abs(aU2 - thePar(3)) > tol2d || std::abs(aV2 - thePar(4)) > tol2d;
++      };
++      if ((ddeb >= tol3d || aFarInParameters(L2S->Value(1), Pardeb)) && bondeb)
+       {
+         IntSurf_PntOn2S p1 = L2S->Value(1);
+         IntSurf_PntOn2S p2 = L2S->Value(2);
+@@ -4351,7 +4361,7 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+         }
+         ddeb = 0.;
+       }
+-      if (dfin >= tol3d && bonfin)
++      if ((dfin >= tol3d || aFarInParameters(L2S->Value(nbp), Parfin)) && bonfin)
+       {
+         IntSurf_PntOn2S p1 = L2S->Value(nbp);
+         IntSurf_PntOn2S p2 = L2S->Value(nbp - 1);
