@@ -29,6 +29,7 @@ runs:
           $EXCLUDE_DEBUG \
           --exclude='vcpkg_installed/**/*.pdb' \
           --exclude='vcpkg_installed/**/*.lib' \
+          --exclude='vcpkg_installed/vcpkg/blds' \
           ./vcpkg_installed/
       shell: bash
 
