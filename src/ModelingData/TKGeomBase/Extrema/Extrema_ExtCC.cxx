@@ -394,7 +394,8 @@ int Extrema_ExtCC::NbExt() const
 
 void Extrema_ExtCC::Points(const int N, Extrema_POnCurv& P1, Extrema_POnCurv& P2) const
 {
-  if (N < 1 || N > NbExt())
+  // Parallel curves other than lines and circles have a distance but no pair of points.
+  if (N < 1 || N > NbExt() || 2 * N > mypoints.Length())
   {
     throw Standard_OutOfRange();
   }

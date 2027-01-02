@@ -102,6 +102,7 @@ public:
   //! Returns the points of the Nth extremum distance.
   //! P1 is on the first curve, P2 on the second one.
   //! For parallel curves returns one pair at constant distance.
+  //! Raises Standard_OutOfRange if N is out of [1, NbExt()] or no pair is stored for N.
   Standard_EXPORT void Points(const int N, Extrema_POnCurv& P1, Extrema_POnCurv& P2) const;
 
   //! if the curve is a trimmed curve,

@@ -24,6 +24,7 @@
 #include <Geom2d_BSplineCurve.hxx>
 #include <NCollection_DynamicArray.hxx>
 #include <Precision.hxx>
+#include <Standard_OutOfRange.hxx>
 #include <GeomAdaptor_Curve.hxx>
 #include <Geom_Circle.hxx>
 #include <Geom_Ellipse.hxx>
@@ -831,6 +832,27 @@ TEST(Extrema_ExtCC_Test, AxisOfRoundEllipse_DistanceWithoutPoints)
   ASSERT_TRUE(anExt.IsDone());
   ASSERT_TRUE(anExt.IsParallel());
   EXPECT_NEAR(anExt.SquareDistance(1), 1.0, Precision::Confusion());
+}
+
+TEST(Extrema_ExtCC_Test, AxisOfRoundEllipse_PointsRaiseOutOfRange)
+{
+  // Distance is stored without points, so that Points() has nothing to return.
+  const GeomAdaptor_Curve anEllipse(new Geom_Ellipse(gp_Ax2(), 1.0, 1.0));
+  const GeomAdaptor_Curve anAxis(new Geom_Line(gp_Pnt(), gp_Dir(0.0, 0.0, 1.0)), -1.0, 1.0);
+  Extrema_POnCurv         aPoint1, aPoint2;
+
+  const Extrema_ExtCC anExt(anEllipse, anAxis);
+  ASSERT_TRUE(anExt.IsDone());
+  ASSERT_TRUE(anExt.IsParallel());
+  ASSERT_EQ(anExt.NbExt(), 1);
+  EXPECT_THROW(anExt.Points(1, aPoint1, aPoint2), Standard_OutOfRange);
+
+  // Same curves in reverse order.
+  const Extrema_ExtCC aReversed(anAxis, anEllipse);
+  ASSERT_TRUE(aReversed.IsDone());
+  ASSERT_TRUE(aReversed.IsParallel());
+  ASSERT_EQ(aReversed.NbExt(), 1);
+  EXPECT_THROW(aReversed.Points(1, aPoint1, aPoint2), Standard_OutOfRange);
 }
 
 //==================================================================================================
