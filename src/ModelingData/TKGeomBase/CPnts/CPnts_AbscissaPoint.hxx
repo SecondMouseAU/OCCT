@@ -50,9 +50,11 @@ public:
   Standard_EXPORT static double Length(const Adaptor2d_Curve2d& C, const double Tol);
 
   //! Computes the length of the Curve <C> between <U1> and <U2>.
+  //! The tolerance of the length is Precision::Confusion().
   Standard_EXPORT static double Length(const Adaptor3d_Curve& C, const double U1, const double U2);
 
   //! Computes the length of the Curve <C> between <U1> and <U2>.
+  //! The tolerance of the length is Precision::Confusion().
   Standard_EXPORT static double Length(const Adaptor2d_Curve2d& C,
                                        const double             U1,
                                        const double             U2);

@@ -164,34 +164,16 @@ double CPnts_AbscissaPoint::Length(const Adaptor2d_Curve2d& C, const double Tol)
 
 double CPnts_AbscissaPoint::Length(const Adaptor3d_Curve& C, const double U1, const double U2)
 {
-  CPnts_MyGaussFunction FG;
-  // POP pout WNT
-  CPnts_RealFunction rf = f3d;
-  FG.Init(rf, (void*)&C);
-  //  FG.Init(f3d,(void*)&C);
-  double aLength = 0.0;
-  if (!CPnts_Integrate(FG, U1, U2, order(C), std::nullopt, aLength))
-  {
-    throw Standard_ConstructionError();
-  }
-  return std::abs(aLength);
+  // One Gauss rule is not exact on a wide range, so the range is subdivided.
+  return CPnts_AbscissaPoint::Length(C, U1, U2, Precision::Confusion());
 }
 
 //=================================================================================================
 
 double CPnts_AbscissaPoint::Length(const Adaptor2d_Curve2d& C, const double U1, const double U2)
 {
-  CPnts_MyGaussFunction FG;
-  // POP pout WNT
-  CPnts_RealFunction rf = f2d;
-  FG.Init(rf, (void*)&C);
-  //  FG.Init(f2d,(void*)&C);
-  double aLength = 0.0;
-  if (!CPnts_Integrate(FG, U1, U2, order(C), std::nullopt, aLength))
-  {
-    throw Standard_ConstructionError();
-  }
-  return std::abs(aLength);
+  // One Gauss rule is not exact on a wide range, so the range is subdivided.
+  return CPnts_AbscissaPoint::Length(C, U1, U2, Precision::Confusion());
 }
 
 //=======================================================================

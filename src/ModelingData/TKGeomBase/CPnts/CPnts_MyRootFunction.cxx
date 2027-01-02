@@ -23,6 +23,7 @@
 
 #include <CPnts_MyRootFunction.hxx>
 #include <CPnts_Integration.pxx>
+#include <Precision.hxx>
 #include <Standard_DomainError.hxx>
 
 void CPnts_MyRootFunction::Init(const CPnts_RealFunction& F, void* const D, const int Order)
@@ -35,7 +36,7 @@ void CPnts_MyRootFunction::Init(const double X0, const double L)
 {
   myX0  = X0;
   myL   = L;
-  myTol = -1; // to suppress the tolerance
+  myTol = Precision::Confusion(); // same as CPnts_AbscissaPoint::Length() without tolerance
 }
 
 void CPnts_MyRootFunction::Init(const double X0, const double L, const double Tol)

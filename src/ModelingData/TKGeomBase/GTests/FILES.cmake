@@ -24,6 +24,7 @@ set(OCCT_TKGeomBase_GTests_FILES
   AppDef_LeastSquare_TwoPoint_Test.cxx
   AppParCurves_Test.cxx
   BndLib_Test.cxx
+  CPnts_AbscissaPoint_Test.cxx
   GeomBndLib_Curve_Test.cxx
   GeomBndLib_Curve2d_Test.cxx
   GeomBndLib_OffsetCurve_Test.cxx
